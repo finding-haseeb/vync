@@ -27,7 +27,11 @@ export const analyzeVideo = async (source: string): Promise<VideoAnalysis> => {
     throw new Error(`Could not download the video (${response.status})`);
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({
+    apiKey,
+    // Gemini often answers 503 for a moment when it is busy
+    httpOptions: { retryOptions: { attempts: 3 } },
+  });
   let file = await ai.files.upload({
     file: new Blob([await response.arrayBuffer()], { type: "video/webm" }),
     config: { mimeType: "video/webm" },
@@ -43,12 +47,15 @@ export const analyzeVideo = async (source: string): Promise<VideoAnalysis> => {
     }
 
     const result = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: [
         { fileData: { fileUri: file.uri, mimeType: file.mimeType } },
         { text: PROMPT },
       ],
-      config: { responseMimeType: "application/json" },
+      config: {
+        responseMimeType: "application/json",
+        httpOptions: { timeout: 30000 },
+      },
     });
 
     const parsed = JSON.parse(result.text ?? "") as VideoAnalysis;

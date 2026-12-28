@@ -48,6 +48,8 @@ cloudinary.config({
 // Initialize the Gemini Client
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
+  // Gemini often answers 503 for a moment when it is busy
+  httpOptions: { retryOptions: { attempts: 3 } },
 });
 
 const io = new Server(server, {
@@ -155,8 +157,26 @@ io.on("connection", (socket) => {
         console.log("🟢 Serving video locally via Express:", videoUrl);
       }
 
-      // Handle AI functionality for PRO users
-      // Handle AI functionality for PRO users
+      // Tell Next.js the upload/processing is complete
+      const stopProcessing = await axios.post(
+        `${process.env.NEXT_API_HOST}/api/recording/${data.userId}/complete`,
+        {
+          filename: data.filename,
+          videoUrl: videoUrl,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.INTERNAL_SERVER_SECRET}`,
+          },
+        },
+      );
+
+      if (stopProcessing.data.status !== 200) {
+        throw new Error("Failed to complete processing");
+      }
+
+      // Handle AI functionality for PRO users. The video is already watchable,
+      // so a slow or failed analysis never blocks it.
       if (processing.data.plan === "PRO") {
         try {
           console.log("🟢 Started Gemini AI Analysis...");
@@ -209,7 +229,7 @@ io.on("connection", (socket) => {
     `;
 
           const response = await ai.models.generateContent({
-            model: "gemini-3.5-flash",
+            model: "gemini-3.5-flash-lite",
             contents: [
               {
                 fileData: {
@@ -223,6 +243,7 @@ io.on("connection", (socket) => {
             ],
             config: {
               responseMimeType: "application/json",
+              httpOptions: { timeout: 120000 },
             },
           });
 
@@ -233,7 +254,8 @@ io.on("connection", (socket) => {
           await axios.post(
             `${process.env.NEXT_API_HOST}/api/recording/${data.userId}/transcribe`,
             {
-              filename: data.filename,
+              // The completed video is stored under its final URL
+              filename: videoUrl,
               content: JSON.stringify({
                 title: aiData.title,
                 summary: aiData.summary,
@@ -258,26 +280,8 @@ io.on("connection", (socket) => {
             geminiError.message || geminiError,
           );
 
-          console.log("🟢 Continuing video upload without AI...");
+          console.log("🟢 Video stays available without AI");
         }
-      }
-
-      // Tell Next.js the upload/processing is complete
-      const stopProcessing = await axios.post(
-        `${process.env.NEXT_API_HOST}/api/recording/${data.userId}/complete`,
-        {
-          filename: data.filename,
-          videoUrl: videoUrl,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${process.env.INTERNAL_SERVER_SECRET}`,
-          },
-        },
-      );
-
-      if (stopProcessing.data.status !== 200) {
-        throw new Error("Failed to complete processing");
       }
     } catch (error) {
       console.error(

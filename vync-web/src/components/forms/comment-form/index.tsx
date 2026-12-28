@@ -21,7 +21,7 @@ const CommentForm = ({ author, videoId, close, commentId }: Props) => {
 
   if (!isSignedIn) {
     return (
-      <a href="/auth/sign-in" className="text-sm text-[#BDBDBD] underline">
+      <a href="/auth/callback" className="text-sm text-[#BDBDBD] underline">
         Sign in to comment
       </a>
     )
