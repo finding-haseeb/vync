@@ -39,7 +39,6 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
 
 let win: BrowserWindow | null;
 let studio: BrowserWindow | null;
-let floatingWebCam: BrowserWindow | null;
 let rendererServer: Server | null = null;
 
 const MIME_TYPES: Record<string, string> = {
@@ -202,26 +201,6 @@ async function createWindow() {
     },
     show: false,
   });
-  floatingWebCam = new BrowserWindow({
-    width: 200,
-    height: 200,
-    minHeight: 20,
-    maxHeight: 200,
-    minWidth: 200,
-    maxWidth: 200,
-    frame: false,
-    transparent: true,
-    alwaysOnTop: true,
-    focusable: false,
-    icon: path.join(process.env.VITE_PUBLIC, "electron-vite.svg"),
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      devTools: true,
-      preload: path.join(__dirname, "preload.mjs"),
-    },
-    show: false,
-  });
 
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setAlwaysOnTop(true, "screen-saver", 1);
@@ -243,7 +222,6 @@ async function createWindow() {
 
   win.loadURL(rendererUrl);
   studio.loadURL(getRendererUrl(rendererUrl, "studio.html"));
-  floatingWebCam.loadURL(getRendererUrl(rendererUrl, "webcam.html"));
 }
 
 // Quit when all windows are closed, except on macOS. There, it's common
@@ -254,7 +232,6 @@ app.on("window-all-closed", () => {
     app.quit();
     win = null;
     studio = null;
-    floatingWebCam = null;
   }
 });
 
@@ -266,7 +243,6 @@ app.on("before-quit", () => {
 ipcMain.on("closeApp", () => {
   console.log("🛑 [Main Process] closeApp IPC received - Quitting Vync desktop app");
   try {
-    floatingWebCam?.destroy();
     studio?.destroy();
     win?.destroy();
   } catch (err) {
@@ -274,7 +250,6 @@ ipcMain.on("closeApp", () => {
   }
   win = null;
   studio = null;
-  floatingWebCam = null;
   app.quit();
   setTimeout(() => {
     app.exit(0);
@@ -338,5 +313,7 @@ autoUpdater.on("update-downloaded", () => {
 app.whenReady().then(async () => {
   await createWindow();
 
-  autoUpdater.checkForUpdatesAndNotify();
+  autoUpdater.checkForUpdatesAndNotify().catch((error) => {
+    console.warn("Update check failed:", error.message);
+  });
 });

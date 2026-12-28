@@ -18,11 +18,15 @@ if (!process.env.INTERNAL_SERVER_SECRET) {
   process.exit(1);
 }
 
+const PORT = process.env.PORT || 5000;
+// Address viewers use to reach this server when Cloudinary is not configured
+const PUBLIC_URL = process.env.PUBLIC_URL || `http://localhost:${PORT}`;
+
 const app = express();
 app.use(
   cors({
     origin: [
-      "https://vync-157i.vercel.app",
+      "https://vync-rosy.vercel.app",
       "http://localhost:3000",
       "http://localhost:5173"
     ],
@@ -47,6 +51,8 @@ const ai = new GoogleGenAI({
 });
 
 const io = new Server(server, {
+  // The 1 MB default drops the connection on large recording chunks
+  maxHttpBufferSize: 2e7,
   cors: {
     origin: "*",
     methods: ["GET", "POST"],
@@ -108,7 +114,7 @@ io.on("connection", (socket) => {
       }
 
       // Determine video serving URL (Cloudinary or local Express hosting)
-      let videoUrl = `http://localhost:5001/videos/${data.filename}`;
+      let videoUrl = `${PUBLIC_URL}/videos/${data.filename}`;
 
       const isRealCloudinary =
         process.env.CLOUDINARY_CLOUD_NAME &&
@@ -203,7 +209,7 @@ io.on("connection", (socket) => {
     `;
 
           const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: "gemini-3.5-flash",
             contents: [
               {
                 fileData: {
@@ -297,7 +303,6 @@ process.on("unhandledRejection", (error) => {
   console.error("🔴 Unhandled Rejection:", error);
 });
 
-const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`🟢 Server listening on port ${PORT}`);
 });

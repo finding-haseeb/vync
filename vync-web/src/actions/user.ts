@@ -2,35 +2,14 @@
 
 import { client } from "@/lib/prisma";
 import { currentUser } from "@clerk/nextjs/server";
-import nodemailer from "nodemailer";
-// import Stripe from 'stripe'
+import { canAccessWorkspace } from "@/lib/access";
+import { sendEmail } from "@/lib/mailer";
+import Stripe from "stripe";
 
-// const stripe = new Stripe(process.env.STRIPE_CLIENT_SECRET as string)
-
-export const sendEmail = async (
-  to: string,
-  subject: string,
-  text: string,
-  html?: string,
-) => {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: {
-      user: process.env.MAILER_EMAIL,
-      pass: process.env.MAILER_PASSWORD,
-    },
-  });
-
-  const mailOptions = {
-    to,
-    subject,
-    text,
-    html,
-  };
-  return { transporter, mailOptions };
-};
+// Comments are visible to anyone with the video link, so no email or Clerk id.
+const publicUser = {
+  select: { id: true, firstname: true, lastname: true, image: true },
+} as const;
 
 export const onAuthenticateUser = async () => {
   try {
@@ -238,12 +217,20 @@ export const getFirstView = async () => {
 };
 
 export const createCommentAndReply = async (
-  userId: string,
   comment: string,
   videoId: string,
   commentId?: string | undefined,
 ) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, data: "Please sign in to comment" };
+    const author = await client.user.findUnique({
+      where: { clerkid: user.id },
+      select: { id: true },
+    });
+    if (!author) return { status: 404, data: "User not found" };
+    const userId = author.id;
+
     if (commentId) {
       const reply = await client.comment.update({
         where: {
@@ -313,10 +300,10 @@ export const getVideoComments = async (Id: string) => {
       include: {
         reply: {
           include: {
-            User: true,
+            User: publicUser,
           },
         },
-        User: true,
+        User: publicUser,
       },
     });
 
@@ -334,6 +321,9 @@ export const inviteMembers = async (
   try {
     const user = await currentUser();
     if (!user) return { status: 404 };
+    if (!(await canAccessWorkspace(user.id, workspaceId))) {
+      return { status: 403, data: "You don't have access to this workspace" };
+    }
     const senderInfo = await client.user.findUnique({
       where: {
         clerkid: user.id,
@@ -361,8 +351,10 @@ export const inviteMembers = async (
           select: {
             firstname: true,
             lastname: true,
+            email: true,
           },
         });
+        if (!recieverUser) return { status: 404, data: "recipient not found" };
 
         const invitation = await client.invite.create({
           data: {
@@ -412,20 +404,15 @@ export const inviteMembers = async (
         });
 
         if (invitation) {
-          const { transporter, mailOptions } = await sendEmail(
-            email,
+          const emailed = await sendEmail(
+            recieverUser.email,
             "You got an invitation",
-            "You are invited to join ${workspace.name} Workspace, click accept to confirm",
-            `<a href="${process.env.NEXT_PUBLIC_HOST_URL}/invite/${invitation.id}" style="background-color: #000; padding: 5px 10px; border-radius: 10px;">Accept Invite</a>`,
+            `You are invited to join ${workspace.name} Workspace, click accept to confirm`,
+            `<a href="${process.env.NEXT_PUBLIC_HOST_URL}/invite/${invitation.id}" style="background-color: #000; color: #fff; padding: 5px 10px; border-radius: 10px;">Accept Invite</a>`,
           );
-
-          transporter.sendMail(mailOptions, (error, info) => {
-            if (error) {
-              console.log("🔴", error.message);
-            } else {
-              console.log("✅ Email send");
-            }
-          });
+          if (!emailed) {
+            return { status: 200, data: "Invited in the app, but the email was not sent" };
+          }
           return { status: 200, data: "Invite sent" };
         }
         return { status: 400, data: "invitation failed" };
@@ -513,34 +500,35 @@ export const acceptInvite = async (inviteId: string) => {
   }
 };
 
-// export const completeSubscription = async (session_id: string) => {
-//   try {
-//     const user = await currentUser()
-//     if (!user) return { status: 404 }
+export const completeSubscription = async (sessionId: string) => {
+  try {
+    const user = await currentUser();
+    if (!user) return { status: 404 };
+    const secretKey = process.env.STRIPE_SECRET_KEY;
+    if (!secretKey) return { status: 503 };
 
-//     const session = await stripe.checkout.sessions.retrieve(session_id)
-//     if (session) {
-//       const customer = await client.user.update({
-//         where: {
-//           clerkid: user.id,
-//         },
-//         data: {
-//           subscription: {
-//             update: {
-//               data: {
-//                 customerId: session.customer as string,
-//                 plan: 'PRO',
-//               },
-//             },
-//           },
-//         },
-//       })
-//       if (customer) {
-//         return { status: 200 }
-//       }
-//     }
-//     return { status: 404 }
-//   } catch (error) {
-//     return { status: 400 }
-//   }
-// }
+    const session = await new Stripe(secretKey).checkout.sessions.retrieve(
+      sessionId,
+    );
+    // The session must be paid and must belong to the signed-in user.
+    if (
+      session.payment_status !== "paid" ||
+      session.client_reference_id !== user.id
+    ) {
+      return { status: 400 };
+    }
+
+    await client.user.update({
+      where: { clerkid: user.id },
+      data: {
+        subscription: {
+          update: { customerId: session.customer as string, plan: "PRO" },
+        },
+      },
+    });
+    return { status: 200 };
+  } catch (error) {
+    console.error("Completing subscription failed:", error);
+    return { status: 400 };
+  }
+};

@@ -9,6 +9,9 @@ import {
 } from "@tanstack/react-query";
 import React from "react";
 
+// AI generation runs as a server action on this page and needs the extra time.
+export const maxDuration = 60
+
 type Props = {
   params: Promise<{
     videoId: string;

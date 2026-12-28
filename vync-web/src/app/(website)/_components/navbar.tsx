@@ -9,8 +9,9 @@ import { Menu, User, LayoutDashboard } from "lucide-react";
 // 1. Extract links into an easily manageable array
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Contact", href: "#contact" },
+  { label: "Install App", href: "/download" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "Contact", href: "/#contact" },
 ];
 
 export const LandingPageNavBar = () => {

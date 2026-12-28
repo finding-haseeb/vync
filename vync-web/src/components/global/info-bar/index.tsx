@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 // import { Input } from "@/components/ui/input"; // commented out per request
 import { UserButton } from "@clerk/nextjs";
 // import { Search } from "lucide-react"; // commented out per request
+import Link from "next/link";
 import React, { useState } from "react";
 
 import {
@@ -12,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { downloadLatestDesktopApp } from "@/lib/utils";
 
 const InfoBar = () => {
   const [open, setOpen] = useState(false);
@@ -80,12 +80,12 @@ const InfoBar = () => {
               recording.
             </div>
 
-            <Button
-              onClick={downloadLatestDesktopApp}
-              className="bg-zinc-100 hover:bg-zinc-200 text-zinc-950 w-full rounded-full h-11 text-[15px] font-semibold transition-all cursor-pointer"
+            <Link
+              href="/download"
+              className="flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 text-zinc-950 w-full rounded-full h-11 text-[15px] font-semibold transition-all cursor-pointer"
             >
-              Download for Windows / Mac
-            </Button>
+              Install for Mac / Windows
+            </Link>
           </div>
         </DialogContent>
       </Dialog>

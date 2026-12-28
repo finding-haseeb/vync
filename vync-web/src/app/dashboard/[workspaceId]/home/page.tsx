@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import VideoRecorderIcon from "@/components/icons/video-recorder";
-import { downloadLatestDesktopApp } from "@/lib/utils";
 
 const Home = () => {
   const [open, setOpen] = useState(false);
@@ -191,12 +190,12 @@ const Home = () => {
               Launch Vync directly from your computer's Start Menu or Applications to begin recording.
             </div>
             
-            <Button 
-              onClick={downloadLatestDesktopApp}
-              className="bg-zinc-100 hover:bg-zinc-200 text-zinc-950 w-full rounded-full h-11 text-[15px] font-semibold transition-all cursor-pointer"
+            <Link
+              href="/download"
+              className="flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 text-zinc-950 w-full rounded-full h-11 text-[15px] font-semibold transition-all cursor-pointer"
             >
-              Download for Windows / Mac
-            </Button>
+              Install for Mac / Windows
+            </Link>
           </div>
         </DialogContent>
       </Dialog>

@@ -13,8 +13,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname,"index.html"),
-        studio_main: resolve(__dirname,"studio.html"),
-        webcam_main: resolve(__dirname,"webcam.html")
+        studio_main: resolve(__dirname,"studio.html")
       }
     }
   },

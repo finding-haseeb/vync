@@ -2,7 +2,13 @@
 
 import { client } from "@/lib/prisma";
 import { currentUser } from "@clerk/nextjs/server";
-import { sendEmail } from "./user";
+import {
+  accessibleWorkspace,
+  canAccessWorkspace,
+  canEditVideo,
+} from "@/lib/access";
+import { analyzeVideo } from "@/lib/gemini";
+import { sendEmail } from "@/lib/mailer";
 // import { createClient, OAuthStrategy } from '@wix/sdk'
 // import { items } from '@wix/data'
 import axios from "axios";
@@ -41,6 +47,7 @@ export const verifyAccessToWorkspace = async (workspaceId: string) => {
         ],
       },
     });
+    if (!isUserInWorkspace) return { status: 403, data: { workspace: null } };
     return {
       status: 200,
       data: { workspace: isUserInWorkspace },
@@ -55,9 +62,12 @@ export const verifyAccessToWorkspace = async (workspaceId: string) => {
 
 export const getWorkspaceFolders = async (workSpaceId: string) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, data: [] };
     const isFolders = await client.folder.findMany({
       where: {
         workSpaceId,
+        WorkSpace: accessibleWorkspace(user.id),
       },
       include: {
         _count: {
@@ -83,6 +93,7 @@ export const getAllUserVideos = async (workSpaceId: string) => {
     const videos = await client.video.findMany({
       where: {
         OR: [{ workSpaceId }, { folderId: workSpaceId }],
+        WorkSpace: accessibleWorkspace(user.id),
       },
       select: {
         id: true,
@@ -210,9 +221,12 @@ export const createWorkspace = async (name: string) => {
 
 export const renameFolders = async (folderId: string, name: string) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, data: "Unauthorized" };
     const folder = await client.folder.update({
       where: {
         id: folderId,
+        WorkSpace: accessibleWorkspace(user.id),
       },
       data: {
         name,
@@ -229,9 +243,12 @@ export const renameFolders = async (folderId: string, name: string) => {
 
 export const createFolder = async (workspaceId: string) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, message: "Unauthorized" };
     const isNewFolder = await client.workSpace.update({
       where: {
         id: workspaceId,
+        ...accessibleWorkspace(user.id),
       },
       data: {
         folders: {
@@ -249,9 +266,12 @@ export const createFolder = async (workspaceId: string) => {
 
 export const getFolderInfo = async (folderId: string) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, data: null };
     const folder = await client.folder.findUnique({
       where: {
         id: folderId,
+        WorkSpace: accessibleWorkspace(user.id),
       },
       select: {
         name: true,
@@ -285,6 +305,21 @@ export const moveVideoLocation = async (
   folderId: string,
 ) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, data: "Unauthorized" };
+    if (
+      !(await canEditVideo(user.id, videoId)) ||
+      !(await canAccessWorkspace(user.id, workSpaceId))
+    ) {
+      return { status: 403, data: "You don't have permission to move this video" };
+    }
+    if (folderId) {
+      const folder = await client.folder.findFirst({
+        where: { id: folderId, workSpaceId },
+        select: { id: true },
+      });
+      if (!folder) return { status: 404, data: "workspace/folder not found" };
+    }
     const location = await client.video.update({
       where: {
         id: videoId,
@@ -303,8 +338,8 @@ export const moveVideoLocation = async (
 
 export const getPreviewVideo = async (videoId: string) => {
   try {
+    // Anyone with the link can watch, so signing in is optional here.
     const user = await currentUser();
-    if (!user) return { status: 404 };
     const video = await client.video.findUnique({
       where: {
         id: videoId,
@@ -334,10 +369,12 @@ export const getPreviewVideo = async (videoId: string) => {
       },
     });
     if (video) {
+      // Keep the owner's Clerk id on the server.
+      const { clerkid, ...owner } = video.User ?? { clerkid: null };
       return {
         status: 200,
-        data: video,
-        author: user.id === video.User?.clerkid ? true : false,
+        data: { ...video, User: video.User ? owner : null },
+        author: !!user && user.id === clerkid,
       };
     }
 
@@ -350,65 +387,28 @@ export const getPreviewVideo = async (videoId: string) => {
 export const sendEmailForFirstView = async (videoId: string) => {
   try {
     const user = await currentUser();
-    if (!user) return { status: 404 };
-    const firstViewSettings = await client.user.findUnique({
-      where: { clerkid: user.id },
-      select: {
-        firstView: true,
-      },
-    });
-    if (!firstViewSettings?.firstView) return;
-
     const video = await client.video.findUnique({
-      where: {
-        id: videoId,
-      },
+      where: { id: videoId },
       select: {
         title: true,
-        views: true,
         User: {
-          select: {
-            email: true,
-          },
+          select: { id: true, clerkid: true, email: true, firstView: true },
         },
       },
     });
-    if (video && video.views === 0) {
-      await client.video.update({
-        where: {
-          id: videoId,
-        },
-        data: {
-          views: video.views + 1,
-        },
-      });
+    const owner = video?.User;
+    if (!owner || owner.clerkid === user?.id) return;
 
-      const { transporter, mailOptions } = await sendEmail(
-        video.User?.email!,
-        "You got a viewer",
-        `Your video ${video.title} just got its first viewer`,
-      );
+    // Only the request that moves views from 0 to 1 sends the notification.
+    const firstView = await client.video.updateMany({
+      where: { id: videoId, views: 0 },
+      data: { views: 1 },
+    });
+    if (firstView.count === 0 || !owner.firstView) return;
 
-      transporter.sendMail(mailOptions, async (error, info) => {
-        if (error) {
-          console.log(error.message);
-        } else {
-          const notification = await client.user.update({
-            where: { clerkid: user.id },
-            data: {
-              notification: {
-                create: {
-                  content: mailOptions.text,
-                },
-              },
-            },
-          });
-          if (notification) {
-            return { status: 200 };
-          }
-        }
-      });
-    }
+    const content = `Your video ${video.title} just got its first viewer`;
+    await client.notification.create({ data: { userId: owner.id, content } });
+    await sendEmail(owner.email, "You got a viewer", content);
   } catch (error) {
     console.log(error);
   }
@@ -420,6 +420,11 @@ export const editVideoInfo = async (
   description: string,
 ) => {
   try {
+    const user = await currentUser();
+    if (!user) return { status: 403, data: "Unauthorized" };
+    if (!(await canEditVideo(user.id, videoId))) {
+      return { status: 403, data: "You don't have permission to edit this video" };
+    }
     const video = await client.video.update({
       where: { id: videoId },
       data: {
@@ -624,123 +629,32 @@ export const generateAiVideoSummary = async (videoId: string) => {
   try {
     const user = await currentUser();
     if (!user) return { status: 403, data: "Unauthorized" };
+    if (!(await canEditVideo(user.id, videoId))) {
+      return { status: 403, data: "Only the video owner can generate AI content" };
+    }
 
     const video = await client.video.findUnique({
       where: { id: videoId },
+      select: { source: true, processing: true },
     });
-
     if (!video) return { status: 404, data: "Video not found" };
-
-    let aiTitle = "Screen Demonstration & Code Walkthrough";
-    let aiSummary = `### 📌 Executive Overview
-This recording captures an end-to-end screen walkthrough demonstrating real-time desktop capture, workspace navigation, and active system operations within the Vync platform.
-
-### 🚀 Key Highlights & Workflows Demonstrated
-- Initialized active project development environment and verified running microservices.
-- Tested floating desktop widget controls, live media pipeline, and real-time screen capture.
-- Executed end-to-end recording workflow with local ingestion and cloud database persistence.
-
-### ⚙️ Technical Context & Architecture
-- Captured via Electron desktop application utilizing VP8/Opus optimized media streams.
-- Real-time ingestion handled over WebSocket transport with PostgreSQL metadata storage.
-- Automated AI processing pipeline integrated with Google Gemini for intelligent summarization.
-
-### 🎯 Summary & Next Steps
-The recording verified functional parity across desktop and web layers, establishing seamless user workflows.`;
-    
-    let aiTranscript = JSON.stringify([
-      { time: "00:00", text: "Started screen recording session and initialized active desktop environment." },
-      { time: "00:15", text: "Navigated through project workspace and inspected active development components." },
-      { time: "00:30", text: "Demonstrated desktop recording widget controls and media source stream selection." },
-      { time: "00:45", text: "Verified real-time streaming pipeline and completed recording session." },
-    ]);
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey && apiKey !== "demo_gemini_key") {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    {
-                      text: `You are an expert AI video intelligence analyst reviewing a screen recording.
-Generate a JSON object with:
-1. "title": A professional, descriptive title (4 to 7 words).
-2. "description": A comprehensive, in-depth, and well-structured description of the video. Format it with:
-   - "### 📌 Executive Overview": A detailed 2-3 sentence introduction to the session.
-   - "### 🚀 Key Highlights": Detailed bullet points (- item) of actions, workflows, and tools demonstrated.
-   - "### ⚙️ Technical Context": System details, configurations, or interfaces shown.
-   - "### 🎯 Summary & Next Steps": Concluding summary of the outcome and next steps.
-   Make it thorough, professional, and detailed.
-3. "transcript": An array of timestamped events covering the video from start to finish. Each element MUST be an object with "time" (e.g. "00:00", "00:30", "01:15") and "text" (the spoken or demonstrated action).
-
-Return ONLY valid JSON in this exact structure:
-{
-  "title": "...",
-  "description": "...",
-  "transcript": [
-    {"time": "00:00", "text": "..."},
-    {"time": "00:30", "text": "..."}
-  ]
-}`,
-                    },
-                  ],
-                },
-              ],
-            }),
-          }
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawText) {
-            const cleanJson = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
-            const parsed = JSON.parse(cleanJson);
-            if (parsed.title) aiTitle = parsed.title;
-            if (parsed.description) {
-              aiSummary = parsed.description;
-            } else if (parsed.summary) {
-              aiSummary = parsed.summary;
-            }
-            if (parsed.transcript) {
-              if (Array.isArray(parsed.transcript)) {
-                aiTranscript = JSON.stringify(
-                  parsed.transcript.map((item: any, idx: number) => ({
-                    time: item.time || item.timestamp || `00:${String(idx * 15).padStart(2, "0")}`,
-                    text: item.text || item.content || item.summary || String(item),
-                  }))
-                );
-              } else if (typeof parsed.transcript === "string") {
-                aiTranscript = parsed.transcript;
-              } else {
-                aiTranscript = JSON.stringify(parsed.transcript);
-              }
-            }
-          }
-        }
-      } catch (geminiErr) {
-        console.warn("Gemini API call notice, using smart fallback:", geminiErr);
-      }
+    if (video.processing) {
+      return { status: 409, data: "Video is still processing, try again soon" };
     }
 
-    const updated = await client.video.update({
+    const analysis = await analyzeVideo(video.source);
+    await client.video.update({
       where: { id: videoId },
       data: {
-        title: aiTitle,
-        description: aiSummary,
-        summery: aiTranscript,
+        title: analysis.title,
+        description: analysis.description,
+        summery: JSON.stringify(analysis.transcript),
       },
     });
 
-    return { status: 200, data: updated };
+    return { status: 200, data: "AI content generated" };
   } catch (error) {
     console.error("Error generating AI video summary:", error);
-    return { status: 500, data: "Failed to generate AI summary" };
+    return { status: 500, data: "Could not analyze this video. Please try again." };
   }
 };

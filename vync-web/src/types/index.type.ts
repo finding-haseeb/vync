@@ -64,7 +64,6 @@ export type VideoProps = {
       firstname: string | null
       lastname: string | null
       image: string | null
-      clerkId: string
       trial: boolean
       subscription: {
         plan: 'PRO' | 'FREE'
@@ -90,14 +89,9 @@ export type CommentRepliesProps = {
   videoId: string | null
   User: {
     id: string
-    email: string
     firstname: string | null
     lastname: string | null
-    createdAt: Date
-    clerkid: string
     image: string | null
-    trial: boolean
-    firstView: boolean
   } | null
 }
 
@@ -105,14 +99,9 @@ export type VideoCommentProps = {
   data: {
     User: {
       id: string
-      email: string
       firstname: string | null
       lastname: string | null
-      createdAt: Date
-      clerkid: string
       image: string | null
-      trial: boolean
-      firstView: boolean
     } | null
     reply: CommentRepliesProps[]
     id: string

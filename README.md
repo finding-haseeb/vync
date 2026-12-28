@@ -29,7 +29,7 @@
 
 ```plaintext
 vync/
-├── Vync first/          # Next.js 16 Web Platform & Dashboard (Vercel-ready)
+├── vync-web/            # Next.js 16 Web Platform & Dashboard (Vercel-ready)
 │   ├── src/
 │   │   ├── actions/     # Next.js Server Actions (AI summarization, workspaces)
 │   │   ├── app/         # App Router (Website, Dashboard, Auth, Video Preview)
@@ -57,7 +57,7 @@ vync/
 
 ### 1. Web Platform Setup
 ```bash
-cd "Vync first"
+cd vync-web
 npm install
 npx prisma db push
 npm run dev
@@ -66,7 +66,7 @@ npm run dev
 
 ### 2. Express Backend Setup
 ```bash
-cd "../vync-express "
+cd ../vync-express
 npm install
 npm run dev
 # Running on http://localhost:5001
@@ -87,7 +87,7 @@ npm run dev
 1. Push this repository to GitHub.
 2. Go to [Vercel Dashboard](https://vercel.com/new) and import the repository.
 3. In **Project Settings**:
-   - **Root Directory**: Select `Vync first`
+   - **Root Directory**: Select `vync-web`
    - **Framework Preset**: `Next.js`
 4. Add the following **Environment Variables**:
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
@@ -95,6 +95,10 @@ npm run dev
    - `DATABASE_URL` (PostgreSQL connection string from Neon/Supabase)
    - `GEMINI_API_KEY`
    - `NEXT_PUBLIC_HOST_URL` (Your Vercel production domain)
+   - `INTERNAL_SERVER_SECRET` (Same value as in `vync-express`)
+   - `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` (To delete stored videos)
+   - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (Payments)
+   - `MAILER_EMAIL`, `MAILER_PASSWORD` (Invite emails, Gmail app password)
 5. Click **Deploy**! 🚀
 
 ---

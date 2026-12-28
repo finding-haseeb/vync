@@ -6,6 +6,7 @@ import {
   Users,
   CheckCircle2,
   ArrowRight,
+  Download,
   Video,
 } from "lucide-react";
 import { CircleUserRound } from "lucide-react";
@@ -49,6 +50,14 @@ export default function Home() {
               >
                 Get Started Free
                 <ArrowRight className="w-5 h-5" />
+              </Link>
+
+              <Link
+                href="/download"
+                className="flex items-center gap-2 bg-transparent hover:bg-zinc-900 border border-zinc-800 transition-colors px-8 py-4 rounded-full font-medium"
+              >
+                <Download className="w-5 h-5" />
+                Install App
               </Link>
 
               <button className="flex items-center gap-2 bg-transparent hover:bg-zinc-900 border border-zinc-800 transition-colors px-8 py-4 rounded-full font-medium">
