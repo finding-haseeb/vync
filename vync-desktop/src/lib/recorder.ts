@@ -7,6 +7,15 @@ import io from "socket.io-client";
 let videoTransferFileName: string | undefined;
 let mediaRecorder: MediaRecorder;
 let userId: string;
+let activeScreenStream: MediaStream | undefined;
+let activeStream: MediaStream | undefined;
+
+// Shows the current screen stream in the preview without touching the recorder
+export const attachPreview = (videoElement: HTMLVideoElement | null) => {
+  if (videoElement && activeScreenStream) {
+    videoElement.srcObject = activeScreenStream;
+  }
+};
 
 // Socket connection
 const socket = io(import.meta.env.VITE_SOCKET_URL as string);
@@ -88,6 +97,12 @@ export const selectSources = async (
     return;
   }
 
+  // Replacing the recorder now would lose the recording in progress
+  if (mediaRecorder?.state === "recording") {
+    console.warn("Source change ignored while recording.");
+    return;
+  }
+
   userId = onSources.id;
 
   const constraints: any = {
@@ -158,6 +173,10 @@ export const selectSources = async (
         break;
       }
     }
+
+    activeStream?.getTracks().forEach((track) => track.stop());
+    activeStream = currentStream;
+    activeScreenStream = screenStream;
 
     mediaRecorder = new MediaRecorder(
       currentStream,

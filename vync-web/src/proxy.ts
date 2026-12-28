@@ -38,8 +38,7 @@ const isProtectedRoutes = createRouteMatcher(['/dashboard(.*)', '/payment(.*)'])
 
 export default clerkMiddleware(async (auth, req: NextRequest) => {
   const origin = req.headers.get('origin') ?? ''
-  const isAllowedOrigin =
-    allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')
+  const isAllowedOrigin = allowedOrigins.includes(origin)
 
   // Handle preflight requests
   if (req.method === 'OPTIONS') {

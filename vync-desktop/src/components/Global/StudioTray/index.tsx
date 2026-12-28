@@ -1,4 +1,4 @@
-import { onStopRecording, selectSources, StartRecording } from "@/lib/recorder";
+import { attachPreview, onStopRecording, selectSources, StartRecording } from "@/lib/recorder";
 import { cn, videoRecordingTime } from "@/lib/utils";
 import { Cast, Pause, Square, Circle } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -45,7 +45,12 @@ const StudioTray = () => {
     if (onSources && onSources.screen) {
       selectSources(onSources, videoElement);
     }
-  }, [onSources, preview]);
+  }, [onSources]);
+
+  // Toggling the preview only attaches the existing stream
+  useEffect(() => {
+    if (preview) attachPreview(videoElement.current);
+  }, [preview]);
 
   // 3. Centralized Stop Logic
   const stopRecording = useCallback(() => {

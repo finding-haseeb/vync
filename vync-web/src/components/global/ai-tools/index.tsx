@@ -14,7 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { generateAiVideoSummary } from "@/actions/workspace";
-import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 type Props = {
@@ -24,7 +24,7 @@ type Props = {
 };
 
 const AiTools = ({ plan, trial, videoId }: Props) => {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGenerate = async () => {
@@ -40,9 +40,9 @@ const AiTools = ({ plan, trial, videoId }: Props) => {
         toast.success("✨ AI Title, Detailed Description & Transcript generated!", {
           id: "ai-generating",
         });
-        router.refresh();
+        queryClient.invalidateQueries({ queryKey: ["preview-video"] });
       } else {
-        toast.error("Could not complete AI generation. Please try again.", {
+        toast.error(res?.data ?? "Could not complete AI generation. Please try again.", {
           id: "ai-generating",
         });
       }

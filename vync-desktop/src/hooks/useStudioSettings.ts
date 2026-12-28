@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { updateStudioSettings } from "@/lib/utils";
 import { toast } from "sonner";
+import { useAuth } from "@clerk/clerk-react";
 
 export const useStudioSettings = (
   id: string,
@@ -14,6 +15,7 @@ export const useStudioSettings = (
   preset?: "HD" | "SD",
   plan?: "PRO" | "FREE"
 ) => {
+  const { getToken } = useAuth();
   const [onPresent, setOnPresent] = useState<"HD" | "SD" | undefined>();
   const { register, watch } = useZodForm(updateStudioSettingsSchema, {
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -25,15 +27,15 @@ export const useStudioSettings = (
 
   const { mutate, isPending } = useMutation({
     mutationKey: ["update-studio"],
-    mutationFn: (data: {
+    mutationFn: async (data: {
       screen: string;
       id: string;
       audio: string;
       preset: "HD" | "SD";
-    }) => updateStudioSettings(data.id, data.screen, data.audio, data.preset),
+    }) => updateStudioSettings(data.id, data.screen, data.audio, data.preset, await getToken()),
     onSuccess: (data) => {
       toast(data.status === 200 ? "Success" : "Error", {
-        description: data.Message,
+        description: data.message,
       });
     },
   });
@@ -47,6 +49,7 @@ export const useStudioSettings = (
         id: id,
         audio,
         preset,
+        plan,
       });
     }
   }, [screen, audio]);

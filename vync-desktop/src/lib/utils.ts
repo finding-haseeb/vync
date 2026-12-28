@@ -10,9 +10,10 @@ const httpsClient = axios.create({
 });
 //@ts-ignore
 export const onCloseApp = () => window.ipcRenderer.send("closeApp");
-export const fetchUserProfile = async (clerkId: string) => {
+export const fetchUserProfile = async (clerkId: string, token: string | null) => {
   const response = await httpsClient.get(`/api/auth/${clerkId}`, {
     headers: {
+      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
   });
@@ -33,7 +34,8 @@ export const updateStudioSettings = async (
   id: string,
   screen: string,
   audio: string,
-  preset: "HD" | "SD"
+  preset: "HD" | "SD",
+  token: string | null
 ) => {
   const response = await httpsClient.post(
     `/api/studio/${id}`,
@@ -44,6 +46,7 @@ export const updateStudioSettings = async (
     },
     {
       headers: {
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
     }

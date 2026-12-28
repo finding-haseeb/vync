@@ -7,14 +7,10 @@ import { createCommentAndReply, getUserProfile } from '@/actions/user'
 export const useVideoComment = (videoId: string, commentId?: string) => {
   const { data } = useQueryData(['user-profile'], getUserProfile)
 
-  const { status, data: user } = data as {
-    status: number
-    data: { id: string; image: string }
-  }
   const { isPending, mutate } = useMutationData(
     ['new-comment'],
     (data: { comment: string }) =>
-      createCommentAndReply(user.id, data.comment, videoId, commentId),
+      createCommentAndReply(data.comment, videoId, commentId),
     'video-comments',
     () => reset()
   )
@@ -23,5 +19,6 @@ export const useVideoComment = (videoId: string, commentId?: string) => {
     createCommentSchema,
     mutate
   )
-  return { register, errors, onFormSubmit, isPending }
+  const isSignedIn = (data as { status: number } | undefined)?.status === 200
+  return { register, errors, onFormSubmit, isPending, isSignedIn }
 }

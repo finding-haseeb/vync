@@ -14,10 +14,18 @@ type Props = {
 }
 
 const CommentForm = ({ author, videoId, close, commentId }: Props) => {
-  const { errors, isPending, onFormSubmit, register } = useVideoComment(
+  const { errors, isPending, onFormSubmit, register, isSignedIn } = useVideoComment(
     videoId,
     commentId
   )
+
+  if (!isSignedIn) {
+    return (
+      <a href="/auth/callback" className="text-sm text-[#BDBDBD] underline">
+        Sign in to comment
+      </a>
+    )
+  }
 
   return (
     <form

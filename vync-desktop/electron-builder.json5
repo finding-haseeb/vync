@@ -1,7 +1,7 @@
 // @see - https://www.electron.build/configuration/configuration
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "vync-desktop",
+  "appId": "com.vync.desktop",
   "asar": true,
   "productName": "Vync",
   "directories": {
@@ -9,9 +9,25 @@
   },
   "files": [
     "dist",
-    "dist-electron"
+    "dist-electron",
+    // Vite already bundles every dependency into dist and dist-electron
+    "!node_modules"
+  ],
+  "afterPack": "build-scripts/adhoc-sign.cjs",
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "finding-haseeb",
+      "repo": "vync"
+    }
   ],
   "mac": {
+    // No Developer ID certificate yet: skip normal signing, adhoc-sign.cjs signs instead
+    "identity": null,
+    "extendInfo": {
+      "NSMicrophoneUsageDescription": "Vync records your microphone with your screen.",
+      "NSCameraUsageDescription": "Vync shows your camera while you record."
+    },
     "target": [
       "dmg"
     ],

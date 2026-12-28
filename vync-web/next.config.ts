@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Do not generate AGENTS.md in the repo
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;

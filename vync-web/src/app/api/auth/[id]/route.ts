@@ -1,5 +1,5 @@
 import { client } from '@/lib/prisma'
-import { clerkClient } from '@clerk/nextjs/server'
+import { auth, clerkClient } from '@clerk/nextjs/server'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(
@@ -8,7 +8,11 @@ export async function GET(
 ) {
   const { id } = await params
 
-  console.log('Endpoint hit ✅', id)
+  // Users can only load their own profile
+  const { userId } = await auth()
+  if (userId !== id) {
+    return NextResponse.json({ status: 401, error: 'Unauthorized' }, { status: 401 })
+  }
 
   try {
     const userProfile = await client.user.findUnique({

@@ -30,3 +30,4 @@ temp_upload/
 .DS_Store
 */.DS_Store
 Thumbs.db
+.vercel

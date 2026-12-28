@@ -16,7 +16,7 @@ const RichLink = ({ description, id, source, title }: Props) => {
         >
             <source
                 type="video/webm"
-                src="${process.env.NEXT_PUBLIC_CLOUD_FRONT_STREAM_URL}/${source}"
+                src="${source}"
             />
         </video>
     </a>`

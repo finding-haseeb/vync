@@ -1,4 +1,4 @@
-import { ClerkLoading, SignedIn, useUser } from "@clerk/clerk-react";
+import { ClerkLoading, SignedIn, useAuth, useUser } from "@clerk/clerk-react";
 import { Loader } from "../Loader";
 import { useEffect, useState } from "react";
 import { fetchUserProfile } from "@/lib/utils";
@@ -13,6 +13,7 @@ export type UserProfileResponse = {
 
 const Widget = () => {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const { state, fetchMediaResources } = useMediaSources();
   
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
@@ -26,7 +27,7 @@ const Widget = () => {
       setIsLoading(true);
       try {
         const [fetchedProfile] = await Promise.all([
-          fetchUserProfile(user.id),
+          getToken().then((token) => fetchUserProfile(user.id, token)),
           fetchMediaResources(),
         ]);
         if (isMounted) setProfile(fetchedProfile);
@@ -58,6 +59,15 @@ const Widget = () => {
                 <div className="absolute inset-0 bg-purple-500/20 blur-xl rounded-full" />
               </div>
             <p className="text-xs font-medium text-neutral-400">Loading your studio...</p>
+          </div>
+        ) : state.error ? (
+          // macOS refuses to list screens until Screen Recording is allowed
+          <div className="flex flex-col items-center justify-center h-full gap-2 text-center">
+            <p className="text-sm font-medium text-neutral-300">Screen recording is not allowed</p>
+            <p className="text-xs text-neutral-500">
+              Open System Settings, Privacy &amp; Security, Screen &amp; System Audio
+              Recording and turn on Vync. Then quit and reopen the app.
+            </p>
           </div>
         ) : profile?.user ? (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 ease-out h-full w-full">

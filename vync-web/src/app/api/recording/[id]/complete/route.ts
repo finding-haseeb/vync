@@ -8,7 +8,9 @@ export async function POST(
   try {
     // 🟢 SECURITY CHECK: Ensure request is coming from your Express Server
     const authHeader = req.headers.get("Authorization");
-    if (authHeader !== `Bearer ${process.env.INTERNAL_SERVER_SECRET}`) {
+    const secret = process.env.INTERNAL_SERVER_SECRET;
+    // Without a configured secret, "Bearer undefined" would be accepted
+    if (!secret || authHeader !== `Bearer ${secret}`) {
       console.error("🔴 Unauthorized attempt to access complete API");
       return NextResponse.json({ error: "Unauthorized Service" }, { status: 401 });
     }
