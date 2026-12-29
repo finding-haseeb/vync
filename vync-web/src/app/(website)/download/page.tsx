@@ -1,6 +1,7 @@
-import { getDesktopRelease } from "@/lib/desktop-release";
+import { MAC_INSTALLER, WINDOWS_INSTALLER } from "@/lib/desktop-release";
 import { Apple, Download, Monitor } from "lucide-react";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Install Vync",
@@ -39,25 +40,42 @@ const Steps = ({ items }: { items: string[] }) => (
   </ol>
 );
 
-const DownloadLink = ({ href, label }: { href?: string; label: string }) =>
-  href ? (
-    <a
-      href={href}
-      className="mt-6 inline-flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-medium text-white transition-colors hover:bg-purple-700"
-    >
+const card = "rounded-3xl border border-zinc-800 bg-zinc-900/50 p-8";
+
+type InstallerCardProps = {
+  href: string;
+  name: string;
+  requirement: string;
+  icon: ReactNode;
+  steps: string[];
+};
+
+// The whole card is the link, so clicking anywhere on it starts the download
+const InstallerCard = ({
+  href,
+  name,
+  requirement,
+  icon,
+  steps,
+}: InstallerCardProps) => (
+  <a
+    href={href}
+    aria-label={`Download Vync for ${name}`}
+    className={`${card} group block transition-colors hover:border-purple-500 hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-purple-500`}
+  >
+    <h2 className="flex items-center gap-3 text-2xl font-bold">
+      {icon} {name}
+    </h2>
+    <p className="mt-1 text-zinc-500">{requirement}</p>
+    <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-purple-600 px-6 py-3 font-medium text-white transition-colors group-hover:bg-purple-700">
       <Download className="h-5 w-5" />
-      {label}
-    </a>
-  ) : (
-    <p className="mt-6 inline-flex rounded-full border border-zinc-700 px-6 py-3 text-zinc-400">
-      Coming soon
-    </p>
-  );
+      Download for {name}
+    </span>
+    <Steps items={steps} />
+  </a>
+);
 
-const DownloadPage = async () => {
-  const release = await getDesktopRelease();
-  const card = "rounded-3xl border border-zinc-800 bg-zinc-900/50 p-8";
-
+const DownloadPage = () => {
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-20 text-white">
       <h1 className="text-4xl font-bold tracking-tight lg:text-5xl">
@@ -69,23 +87,20 @@ const DownloadPage = async () => {
       </p>
 
       <div className="mt-12 grid gap-6 md:grid-cols-2">
-        <section className={card}>
-          <h2 className="flex items-center gap-3 text-2xl font-bold">
-            <Apple className="h-6 w-6" /> Mac
-          </h2>
-          <p className="mt-1 text-zinc-500">Apple silicon (M1 or newer)</p>
-          <DownloadLink href={release.mac} label="Download for Mac" />
-          <Steps items={MAC_STEPS} />
-        </section>
-
-        <section className={card}>
-          <h2 className="flex items-center gap-3 text-2xl font-bold">
-            <Monitor className="h-6 w-6" /> Windows
-          </h2>
-          <p className="mt-1 text-zinc-500">64-bit</p>
-          <DownloadLink href={release.windows} label="Download for Windows" />
-          <Steps items={WINDOWS_STEPS} />
-        </section>
+        <InstallerCard
+          href={MAC_INSTALLER}
+          name="Mac"
+          requirement="Apple silicon (M1 or newer)"
+          icon={<Apple className="h-6 w-6" />}
+          steps={MAC_STEPS}
+        />
+        <InstallerCard
+          href={WINDOWS_INSTALLER}
+          name="Windows"
+          requirement="64-bit"
+          icon={<Monitor className="h-6 w-6" />}
+          steps={WINDOWS_STEPS}
+        />
       </div>
 
       <section className={`${card} mt-6`}>
