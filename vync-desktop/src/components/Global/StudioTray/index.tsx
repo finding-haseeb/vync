@@ -1,4 +1,13 @@
-import { attachPreview, onStopRecording, selectSources, StartRecording } from "@/lib/recorder";
+import {
+  attachPreview,
+  discardRecording,
+  listenToUpload,
+  onStopRecording,
+  selectSources,
+  StartRecording,
+  uploadRecording,
+  type UploadState,
+} from "@/lib/recorder";
 import { cn, videoRecordingTime } from "@/lib/utils";
 import { Cast, Pause, Square, Circle } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -23,6 +32,11 @@ const StudioTray = () => {
   const [, setCount] = useState<number>(0);
   const [recording, setRecording] = useState(false);
   const [onSources, setOnSources] = useState<SourcePayload | undefined>(undefined);
+  const [upload, setUpload] = useState<UploadState>({ status: "idle" });
+  // Starting again now would replace a recording that is not saved yet
+  const uploadPending = upload.status === "uploading" || upload.status === "failed";
+
+  useEffect(() => listenToUpload(setUpload), []);
 
   // 1. Properly handle IPC listeners
   useEffect(() => {
@@ -89,7 +103,7 @@ const StudioTray = () => {
   }, [recording, onSources?.plan, stopRecording]);
 
   const handleStartRecording = () => {
-    if (!onSources) return;
+    if (!onSources || uploadPending) return;
     setRecording(true);
     StartRecording({
       audio: onSources.audio,
@@ -117,6 +131,22 @@ const StudioTray = () => {
         </div>
       )}
 
+      {upload.status !== "idle" && (
+        <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-neutral-900/90 border border-white/10 text-xs text-white non-draggable">
+          {upload.status === "uploading" && (
+            <span>Uploading {Math.round(upload.percentage)}%. Keep Vync open.</span>
+          )}
+          {upload.status === "done" && <span>Saved to your library</span>}
+          {upload.status === "failed" && (
+            <>
+              <span className="text-red-400">Upload failed</span>
+              <button onClick={uploadRecording} className="underline">Retry</button>
+              <button onClick={discardRecording} className="underline text-neutral-400">Discard</button>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Floating Controls Tray */}
       <div className="flex items-center gap-6 px-6 py-3 rounded-full bg-neutral-900/90 backdrop-blur-md border border-white/10 shadow-xl draggable transition-all duration-300 w-auto">
 
@@ -124,9 +154,10 @@ const StudioTray = () => {
         <div className="flex items-center gap-3 non-draggable">
           <button
             onClick={!recording ? handleStartRecording : undefined}
+            disabled={uploadPending}
             className={cn(
               "flex items-center justify-center rounded-full transition-all duration-300 focus:outline-none",
-              recording ? "cursor-default" : "cursor-pointer hover:scale-105 hover:bg-red-500/20 p-1"
+              uploadPending ? "opacity-30 cursor-not-allowed" : recording ? "cursor-default" : "cursor-pointer hover:scale-105 hover:bg-red-500/20 p-1"
             )}
           >
             {recording ? (

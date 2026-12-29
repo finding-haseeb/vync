@@ -97,6 +97,7 @@ npm run dev
    - `NEXT_PUBLIC_HOST_URL` (Your Vercel production domain)
    - `INTERNAL_SERVER_SECRET` (Same value as in `vync-express`)
    - `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` (To delete stored videos)
+   - `BLOB_READ_WRITE_TOKEN` (Vercel Blob, stores recordings made with the installed desktop app)
    - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (Payments)
    - `MAILER_EMAIL`, `MAILER_PASSWORD` (Invite emails, Gmail app password)
 5. Click **Deploy**! 🚀
