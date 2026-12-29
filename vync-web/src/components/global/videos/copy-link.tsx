@@ -19,7 +19,7 @@ type Props = {
 const CopyLink = ({ videoId, className, variant }: Props) => {
   const onCopyClipboard = () => {
     navigator.clipboard.writeText(
-      `${process.env.NEXT_PUBLIC_HOST_URL}preview/${videoId}`
+      `${window.location.origin}/preview/${videoId}`
     )
     toast('Copied', {
       description: 'Link successfully copied',
