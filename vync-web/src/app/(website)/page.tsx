@@ -45,7 +45,7 @@ export default function Home() {
 
             <div className="flex flex-wrap gap-4 mt-10">
               <Link
-                href="/auth/sign-in"
+                href="/dashboard"
                 className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 transition-colors px-8 py-4 rounded-full font-medium shadow-lg shadow-purple-500/25 cursor-pointer text-white"
               >
                 Get Started Free
@@ -60,10 +60,10 @@ export default function Home() {
                 Install App
               </Link>
 
-              <button className="flex items-center gap-2 bg-transparent hover:bg-zinc-900 border border-zinc-800 transition-colors px-8 py-4 rounded-full font-medium">
+              <Link href="/#features" className="flex items-center gap-2 bg-transparent hover:bg-zinc-900 border border-zinc-800 transition-colors px-8 py-4 rounded-full font-medium">
                 <Play className="w-5 h-5" />
-                Watch Demo
-              </button>
+                See Features
+              </Link>
             </div>
           </div>
 
@@ -126,12 +126,12 @@ export default function Home() {
 
             {/* Mockup Controls */}
             <div className="flex justify-center gap-4 mt-6">
-              <button className="bg-red-500 hover:bg-red-600 transition-colors px-6 py-2 rounded-full text-sm font-medium">
-                Stop Recording
-              </button>
-              <button className="bg-white text-black hover:bg-zinc-200 transition-colors px-6 py-2 rounded-full text-sm font-medium">
+              <Link href="/download" className="bg-red-500 hover:bg-red-600 transition-colors px-6 py-2 rounded-full text-sm font-medium">
+                Start Recording
+              </Link>
+              <Link href="/dashboard" className="bg-white text-black hover:bg-zinc-200 transition-colors px-6 py-2 rounded-full text-sm font-medium">
                 Share Link
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -174,7 +174,7 @@ export default function Home() {
       </section>
 
       {/* Feature Section */}
-      <section className="max-w-7xl mx-auto px-6 py-32">
+      <section id="features" className="max-w-7xl mx-auto px-6 py-32">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h2 className="text-4xl lg:text-5xl font-bold tracking-tight">
             Everything You Need
@@ -261,9 +261,9 @@ export default function Home() {
                 quality
               </li>
             </ul>
-            <button className="w-full py-3 rounded-xl font-semibold border border-zinc-700 hover:bg-zinc-800 transition-colors">
+            <Link href="/dashboard" className="block w-full text-center py-3 rounded-xl font-semibold border border-zinc-700 hover:bg-zinc-800 transition-colors">
               Get Started Free
-            </button>
+            </Link>
           </div>
 
           {/* Pro Tier */}
@@ -298,9 +298,9 @@ export default function Home() {
                 Summaries & Chapters
               </li>
             </ul>
-            <button className="w-full py-3 rounded-xl font-semibold bg-white text-purple-900 hover:bg-zinc-100 transition-colors">
+            <Link href="/dashboard" className="block w-full text-center py-3 rounded-xl font-semibold bg-white text-purple-900 hover:bg-zinc-100 transition-colors">
               Upgrade to Pro
-            </button>
+            </Link>
           </div>
         </div>
       </section>
@@ -330,9 +330,9 @@ export default function Home() {
               <h3 className="text-lg font-semibold mb-4">Quick Links</h3>
 
               <div className="flex flex-col gap-3 text-zinc-400">
-                <a href="#" className="hover:text-white transition-colors">
+                <Link href="/" className="hover:text-white transition-colors">
                   Home
-                </a>
+                </Link>
                 <a
                   href="#features"
                   className="hover:text-white transition-colors"
@@ -372,12 +372,8 @@ export default function Home() {
             </p>
 
             <div className="flex gap-6 text-sm text-zinc-500">
-              <a href="#" className="hover:text-white transition-colors">
-                Privacy Policy
-              </a>
-              <a href="#" className="hover:text-white transition-colors">
-                Terms of Service
-              </a>
+              <span>Privacy Policy</span>
+              <span>Terms of Service</span>
             </div>
           </div>
         </div>
