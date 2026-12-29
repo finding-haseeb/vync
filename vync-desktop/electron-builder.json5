@@ -26,6 +26,7 @@
     "identity": null,
     "extendInfo": {
       "NSMicrophoneUsageDescription": "Vync records your microphone with your screen.",
+      "NSAudioCaptureUsageDescription": "Vync records the sound playing on your Mac with your screen.",
       "NSCameraUsageDescription": "Vync shows your camera while you record."
     },
     "target": [

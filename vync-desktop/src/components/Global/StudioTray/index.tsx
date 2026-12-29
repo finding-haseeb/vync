@@ -6,7 +6,7 @@ import {
   selectSources,
   StartRecording,
   uploadRecording,
-  type UploadState,
+  type UploadStatus,
 } from "@/lib/recorder";
 import { cn, videoRecordingTime } from "@/lib/utils";
 import { Cast, Pause, Square, Circle } from "lucide-react";
@@ -32,11 +32,11 @@ const StudioTray = () => {
   const [, setCount] = useState<number>(0);
   const [recording, setRecording] = useState(false);
   const [onSources, setOnSources] = useState<SourcePayload | undefined>(undefined);
-  const [upload, setUpload] = useState<UploadState>({ status: "idle" });
+  const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
   // Starting again now would replace a recording that is not saved yet
-  const uploadPending = upload.status === "uploading" || upload.status === "failed";
+  const uploadPending = uploadStatus !== "idle";
 
-  useEffect(() => listenToUpload(setUpload), []);
+  useEffect(() => listenToUpload(setUploadStatus), []);
 
   // 1. Properly handle IPC listeners
   useEffect(() => {
@@ -131,19 +131,12 @@ const StudioTray = () => {
         </div>
       )}
 
-      {upload.status !== "idle" && (
+      {/* Only a failed upload is shown, so the recording can still be saved */}
+      {uploadStatus === "failed" && (
         <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-neutral-900/90 border border-white/10 text-xs text-white non-draggable">
-          {upload.status === "uploading" && (
-            <span>Uploading {Math.round(upload.percentage)}%. Keep Vync open.</span>
-          )}
-          {upload.status === "done" && <span>Saved to your library</span>}
-          {upload.status === "failed" && (
-            <>
-              <span className="text-red-400">Upload failed</span>
-              <button onClick={uploadRecording} className="underline">Retry</button>
-              <button onClick={discardRecording} className="underline text-neutral-400">Discard</button>
-            </>
-          )}
+          <span className="text-red-400">Upload failed</span>
+          <button onClick={uploadRecording} className="underline">Retry</button>
+          <button onClick={discardRecording} className="underline text-neutral-400">Discard</button>
         </div>
       )}
 
