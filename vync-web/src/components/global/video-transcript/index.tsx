@@ -87,6 +87,8 @@ function formatSeconds(seconds: number): string {
 const VideoTranscript = ({ transcript }: Props) => {
   const [copied, setCopied] = useState(false);
   const entries = parseTranscript(transcript);
+  // The AI saves an empty list when it hears nobody speaking
+  const noSpeech = transcript?.trim() === "[]";
 
   const handleCopy = () => {
     if (entries.length === 0) return;
@@ -168,10 +170,18 @@ const VideoTranscript = ({ transcript }: Props) => {
           </div>
           <div>
             <p className="text-sm font-medium text-neutral-300">
-              No transcript available yet
+              {noSpeech
+                ? "No speech in this recording"
+                : "No transcript available yet"}
             </p>
             <p className="text-xs text-neutral-500 mt-1 max-w-[260px]">
-              Switch to the <strong>Ai tools</strong> tab and click <strong>Generate with AI</strong> to transcribe this recording.
+              {noSpeech ? (
+                "The AI did not hear anyone speaking."
+              ) : (
+                <>
+                  Switch to the <strong>Ai tools</strong> tab and click <strong>Generate with AI</strong> to transcribe this recording.
+                </>
+              )}
             </p>
           </div>
         </div>
