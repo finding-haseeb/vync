@@ -13,6 +13,8 @@ import { sendEmail } from "@/lib/mailer";
 // import { items } from '@wix/data'
 import axios from "axios";
 import { v2 as cloudinary } from "cloudinary";
+import { del } from "@vercel/blob";
+import { isBlobUrl } from "@/lib/recording-storage";
 
 // Configure Cloudinary
 cloudinary.config({
@@ -526,8 +528,15 @@ export const deleteVideo = async (videoId: string) => {
       };
     }
 
-    // Delete from Cloudinary
-    if (video.source) {
+    if (isBlobUrl(video.source)) {
+      try {
+        await del(video.source);
+      } catch (blobError) {
+        // Same as Cloudinary below: the library entry is removed either way
+        console.error("❌ Error deleting from Vercel Blob:", blobError);
+      }
+    } else if (video.source) {
+      // Delete from Cloudinary
       try {
         console.log(
           "🔍 Attempting to delete from Cloudinary. URL:",

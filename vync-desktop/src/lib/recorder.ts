@@ -2,6 +2,7 @@ import React from "react";
 import { hidePluginWindow } from "./utils";
 import { v4 as uuid } from "uuid";
 import io from "socket.io-client";
+import { createRecording, Recording, sendRecording } from "./liveUpload";
 
 // Global variables
 let videoTransferFileName: string | undefined;
@@ -17,8 +18,43 @@ export const attachPreview = (videoElement: HTMLVideoElement | null) => {
   }
 };
 
-// Socket connection
-const socket = io(import.meta.env.VITE_SOCKET_URL as string);
+// With a socket address, chunks stream to vync-express while recording (local
+// development). Without one, the finished recording goes to the live website.
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL as string | undefined;
+const socket = SOCKET_URL ? io(SOCKET_URL) : null;
+
+let chunks: Blob[] = [];
+let pendingRecording: Recording | null = null;
+
+export type UploadState =
+  | { status: "idle" | "done" | "failed" }
+  | { status: "uploading"; percentage: number };
+
+let onUploadState: (state: UploadState) => void = () => {};
+export const listenToUpload = (listener: (state: UploadState) => void) => {
+  onUploadState = listener;
+};
+
+// Sends the last recording. It stays in memory until the website has saved it.
+export const uploadRecording = async () => {
+  if (!pendingRecording) return;
+  onUploadState({ status: "uploading", percentage: 0 });
+  try {
+    await sendRecording(pendingRecording, (percentage) =>
+      onUploadState({ status: "uploading", percentage })
+    );
+    pendingRecording = null;
+    onUploadState({ status: "done" });
+  } catch (error) {
+    console.error("🔴 Upload failed:", error);
+    onUploadState({ status: "failed" });
+  }
+};
+
+export const discardRecording = () => {
+  pendingRecording = null;
+  onUploadState({ status: "idle" });
+};
 
 // Start recording function
 export const StartRecording = (onSources: {
@@ -32,6 +68,8 @@ export const StartRecording = (onSources: {
   }
 
   hidePluginWindow(true);
+  chunks = [];
+  onUploadState({ status: "idle" });
 
   // Generate unique filename for the recorded video
   videoTransferFileName = `${uuid()}-${onSources.id.slice(0, 8)}.webm`;
@@ -59,6 +97,15 @@ export const onStopRecording = () => {
 const stopRecording = () => {
   hidePluginWindow(false);
 
+  if (!socket) {
+    if (chunks.length > 0) {
+      pendingRecording = createRecording(chunks, userId);
+      chunks = [];
+      uploadRecording();
+    }
+    return;
+  }
+
   if (videoTransferFileName && userId) {
     socket.emit("process-video", {
       filename: videoTransferFileName,
@@ -71,7 +118,9 @@ const stopRecording = () => {
 
 // MediaRecorder data available event handler
 export const onDataAvailable = (e: BlobEvent) => {
-  if (e.data.size > 0 && videoTransferFileName) {
+  if (!socket) {
+    if (e.data.size > 0) chunks.push(e.data);
+  } else if (e.data.size > 0 && videoTransferFileName) {
     socket.emit("video-chunks", {
       chunks: e.data,
       filename: videoTransferFileName,

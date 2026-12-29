@@ -264,6 +264,12 @@ ipcMain.handle("getSources", async () => {
   });
   return data;
 });
+// The studio window sends recordings as the user signed in to the main window
+ipcMain.handle("getAuthToken", () =>
+  win?.webContents.executeJavaScript(
+    "window.Clerk?.session?.getToken() ?? null",
+  ),
+);
 ipcMain.on("media-sources", (event, payload) => {
   console.log(event);
   studio?.show();

@@ -21,6 +21,8 @@ build/
 */.env
 */.env.*
 !.env.example
+# Only public addresses, no secrets
+!vync-desktop/.env.production
 
 # Temporary media
 temp_upload/
