@@ -9,13 +9,29 @@ let videoTransferFileName: string | undefined;
 let mediaRecorder: MediaRecorder;
 let userId: string;
 let activeScreenStream: MediaStream | undefined;
-let activeStream: MediaStream | undefined;
+let activeTracks: MediaStreamTrack[] = [];
+let audioContext: AudioContext | undefined;
 
 // Shows the current screen stream in the preview without touching the recorder
 export const attachPreview = (videoElement: HTMLVideoElement | null) => {
   if (videoElement && activeScreenStream) {
     videoElement.srcObject = activeScreenStream;
   }
+};
+
+// MediaRecorder keeps only one audio track, so the microphone and the
+// computer's own sound are mixed into one
+const mixAudio = (tracks: MediaStreamTrack[]) => {
+  audioContext?.close();
+  audioContext = undefined;
+  if (tracks.length === 0) return [];
+
+  audioContext = new AudioContext();
+  const output = audioContext.createMediaStreamDestination();
+  for (const track of tracks) {
+    audioContext.createMediaStreamSource(new MediaStream([track])).connect(output);
+  }
+  return output.stream.getAudioTracks();
 };
 
 // With a socket address, chunks stream to vync-express while recording (local
@@ -26,34 +42,30 @@ const socket = SOCKET_URL ? io(SOCKET_URL) : null;
 let chunks: Blob[] = [];
 let pendingRecording: Recording | null = null;
 
-export type UploadState =
-  | { status: "idle" | "done" | "failed" }
-  | { status: "uploading"; percentage: number };
+export type UploadStatus = "idle" | "uploading" | "failed";
 
-let onUploadState: (state: UploadState) => void = () => {};
-export const listenToUpload = (listener: (state: UploadState) => void) => {
-  onUploadState = listener;
+let onUploadStatus: (status: UploadStatus) => void = () => {};
+export const listenToUpload = (listener: (status: UploadStatus) => void) => {
+  onUploadStatus = listener;
 };
 
 // Sends the last recording. It stays in memory until the website has saved it.
 export const uploadRecording = async () => {
   if (!pendingRecording) return;
-  onUploadState({ status: "uploading", percentage: 0 });
+  onUploadStatus("uploading");
   try {
-    await sendRecording(pendingRecording, (percentage) =>
-      onUploadState({ status: "uploading", percentage })
-    );
+    await sendRecording(pendingRecording);
     pendingRecording = null;
-    onUploadState({ status: "done" });
+    onUploadStatus("idle");
   } catch (error) {
     console.error("🔴 Upload failed:", error);
-    onUploadState({ status: "failed" });
+    onUploadStatus("failed");
   }
 };
 
 export const discardRecording = () => {
   pendingRecording = null;
-  onUploadState({ status: "idle" });
+  onUploadStatus("idle");
 };
 
 // Start recording function
@@ -69,7 +81,7 @@ export const StartRecording = (onSources: {
 
   hidePluginWindow(true);
   chunks = [];
-  onUploadState({ status: "idle" });
+  onUploadStatus("idle");
 
   // Generate unique filename for the recorded video
   videoTransferFileName = `${uuid()}-${onSources.id.slice(0, 8)}.webm`;
@@ -155,7 +167,8 @@ export const selectSources = async (
   userId = onSources.id;
 
   const constraints: any = {
-    audio: false,
+    // The computer's own sound, such as a video playing on the screen
+    audio: { mandatory: { chromeMediaSource: "desktop" } },
     video: {
       mandatory: {
         chromeMediaSource: "desktop",
@@ -171,7 +184,12 @@ export const selectSources = async (
 
   try {
     console.log("Requesting screen capture with constraints:", constraints);
-    const screenStream = await navigator.mediaDevices.getUserMedia(constraints);
+    const screenStream = await navigator.mediaDevices
+      .getUserMedia(constraints)
+      .catch((error) => {
+        console.warn("Computer sound is not available:", error?.message || error);
+        return navigator.mediaDevices.getUserMedia({ ...constraints, audio: false });
+      });
     console.log("🟢 Screen capture stream acquired successfully!");
 
     let audioStream: MediaStream | null = null;
@@ -204,9 +222,13 @@ export const selectSources = async (
       }
     }
 
+    const audioTracks = [
+      ...screenStream.getAudioTracks(),
+      ...(audioStream ? audioStream.getAudioTracks() : []),
+    ];
     const currentStream = new MediaStream([
       ...screenStream.getVideoTracks(),
-      ...(audioStream ? audioStream.getAudioTracks() : []),
+      ...mixAudio(audioTracks),
     ]);
 
     const candidateTypes = [
@@ -223,8 +245,8 @@ export const selectSources = async (
       }
     }
 
-    activeStream?.getTracks().forEach((track) => track.stop());
-    activeStream = currentStream;
+    activeTracks.forEach((track) => track.stop());
+    activeTracks = [...screenStream.getVideoTracks(), ...audioTracks];
     activeScreenStream = screenStream;
 
     mediaRecorder = new MediaRecorder(

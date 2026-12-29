@@ -21,10 +21,7 @@ export const createRecording = (chunks: Blob[], userId: string): Recording => ({
 });
 
 // Safe to call again after a failure: a finished upload is not repeated.
-export const sendRecording = async (
-  recording: Recording,
-  onProgress: (percentage: number) => void
-) => {
+export const sendRecording = async (recording: Recording) => {
   if (!recording.uploaded) {
     await upload(recording.pathname, recording.file, {
       access: "public",
@@ -32,7 +29,6 @@ export const sendRecording = async (
       handleUploadUrl: `${HOST}/api/recording/upload`,
       headers: await authHeaders(),
       multipart: true,
-      onUploadProgress: ({ percentage }) => onProgress(percentage),
     });
     recording.uploaded = true;
   }

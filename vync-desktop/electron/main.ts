@@ -203,6 +203,8 @@ async function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      // Lets the recorder mix sound before anything in this window is clicked
+      autoplayPolicy: "no-user-gesture-required",
       devTools: true,
       preload: path.join(__dirname, "preload.mjs"),
     },
