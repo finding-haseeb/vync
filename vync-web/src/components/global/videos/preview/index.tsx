@@ -8,6 +8,7 @@ import CopyLink from "../copy-link";
 import RichLink from "../rich-link";
 import { truncateString } from "@/lib/utils";
 import { Download } from "lucide-react";
+import { isBlobUrl } from "@/lib/blob-url";
 import TabMenu from "../../tabs";
 import AiTools from "../../ai-tools";
 import VideoTranscript from "../../video-transcript";
@@ -154,7 +155,16 @@ const VideoPreview = ({ videoId }: Props) => {
             source={video.source}
             title={video.title as string}
           />
-          <Download className="text-[#4d4c4c]" />
+          <a
+            // Vercel Blob sends the file as a download when asked to
+            href={isBlobUrl(video.source) ? `${video.source}?download=1` : video.source}
+            download
+            aria-label="Download video"
+            title="Download video"
+            className="text-zinc-400 transition-colors hover:text-white"
+          >
+            <Download />
+          </a>
         </div>
         <div>
           <TabMenu

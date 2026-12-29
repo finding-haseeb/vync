@@ -14,7 +14,7 @@ import { sendEmail } from "@/lib/mailer";
 import axios from "axios";
 import { v2 as cloudinary } from "cloudinary";
 import { del } from "@vercel/blob";
-import { isBlobUrl } from "@/lib/recording-storage";
+import { isBlobUrl } from "@/lib/blob-url";
 
 // Configure Cloudinary
 cloudinary.config({

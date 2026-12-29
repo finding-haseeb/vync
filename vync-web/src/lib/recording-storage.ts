@@ -32,11 +32,3 @@ export const isOwnRecordingPath = (pathname: unknown, userId: string) => {
     RECORDING_NAME.test(pathname.slice(prefix.length))
   );
 };
-
-export const isBlobUrl = (source: string) => {
-  try {
-    return new URL(source).hostname.endsWith(".public.blob.vercel-storage.com");
-  } catch {
-    return false;
-  }
-};
