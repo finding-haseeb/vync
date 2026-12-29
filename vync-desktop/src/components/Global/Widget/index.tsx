@@ -65,9 +65,26 @@ const Widget = () => {
           <div className="flex flex-col items-center justify-center h-full gap-2 text-center">
             <p className="text-sm font-medium text-neutral-300">Screen recording is not allowed</p>
             <p className="text-xs text-neutral-500">
-              Open System Settings, Privacy &amp; Security, Screen &amp; System Audio
-              Recording and turn on Vync. Then quit and reopen the app.
+              Turn on Vync in Screen &amp; System Audio Recording, then reopen Vync.
             </p>
+            <p className="text-xs text-neutral-500">
+              Already on? It belongs to an older version. Select Vync, remove it
+              with the minus button, then add it again with plus.
+            </p>
+            <div className="flex gap-3 mt-3 non-draggable">
+              <button
+                onClick={() => window.ipcRenderer.send("open-screen-settings")}
+                className="px-4 py-2 text-xs font-medium text-white bg-purple-600 rounded-full hover:bg-purple-700"
+              >
+                Open Settings
+              </button>
+              <button
+                onClick={() => window.ipcRenderer.send("restart-app")}
+                className="px-4 py-2 text-xs font-medium text-white border rounded-full border-white/20 hover:bg-white/10"
+              >
+                Reopen Vync
+              </button>
+            </div>
           </div>
         ) : profile?.user ? (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 ease-out h-full w-full">

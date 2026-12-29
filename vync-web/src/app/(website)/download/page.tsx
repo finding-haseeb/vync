@@ -24,7 +24,7 @@ const WINDOWS_STEPS = [
 const RECORD_STEPS = [
   "Sign in with the same account you use on this website.",
   "Choose the screen, microphone and quality.",
-  "On a Mac, allow Vync under Privacy & Security, in Screen & System Audio Recording and in Microphone. Then quit and reopen Vync.",
+  "On a Mac, allow Vync under Privacy & Security, in Screen & System Audio Recording and in Microphone. Then quit and reopen Vync. After an update, remove Vync from that list and add it again.",
   "Press the red button to record and the square button to stop. Your video appears in your library.",
 ];
 

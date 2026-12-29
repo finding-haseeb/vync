@@ -1,4 +1,11 @@
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain } from "electron";
+import {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  dialog,
+  ipcMain,
+  shell,
+} from "electron";
 import { autoUpdater } from "electron-updater";
 
 import { fileURLToPath } from "node:url";
@@ -264,6 +271,18 @@ ipcMain.handle("getSources", async () => {
   });
   return data;
 });
+ipcMain.on("open-screen-settings", () => {
+  // Vync floats above every window and would cover System Settings
+  win?.setAlwaysOnTop(false);
+  shell.openExternal(
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+  );
+});
+ipcMain.on("restart-app", () => {
+  app.relaunch();
+  app.exit(0);
+});
+
 // The studio window sends recordings as the user signed in to the main window
 ipcMain.handle("getAuthToken", () =>
   win?.webContents.executeJavaScript(
