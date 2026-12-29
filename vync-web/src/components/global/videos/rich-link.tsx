@@ -7,7 +7,7 @@ type Props = { title: string; id: string; source: string; description: string }
 const RichLink = ({ description, id, source, title }: Props) => {
   const copyRichText = () => {
     const orignalTitle = title
-    const thumbnail = `<a style="display: flex; flex-direction: column; gap: 10px" href="${process.env.NEXT_PUBLIC_HOST_URL}/preview/${id}">
+    const thumbnail = `<a style="display: flex; flex-direction: column; gap: 10px" href="${window.location.origin}/preview/${id}">
     <h3 style="text-decoration: none; color: black; margin: 0;">${orignalTitle}</h3>
     <p style="text-decoration: none; color: black; margin: 0;">${description}</p>
     <video
